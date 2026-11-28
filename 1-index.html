@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ميديا باينج من الصفر - نسخة تجريبية</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Noto Sans Arabic",system-ui,sans-serif;background:#0f1115;color:#fff;height:100dvh;display:flex;justify-content:center}
+#app{width:100%;max-width:480px;height:100dvh;display:flex;flex-direction:column;padding:14px}
+#bar{display:flex;gap:4px;margin-bottom:8px}
+#bar i{flex:1;height:4px;border-radius:2px;background:#333}
+#bar i.done{background:#22c55e}#bar i.cur{background:#fff}
+#meta{font-size:13px;color:#9aa3b2;display:flex;justify-content:space-between;margin-bottom:10px}
+#card{flex:1;border-radius:20px;padding:24px;display:flex;flex-direction:column;justify-content:center;overflow:auto;background:linear-gradient(160deg,#1e293b,#0f172a)}
+#card h2{margin:0 0 14px;font-size:24px;line-height:1.4}
+#card p{font-size:19px;line-height:1.9;margin:0 0 10px;white-space:pre-line}
+.big{font-size:34px;text-align:center;color:#facc15;font-weight:700;margin:10px 0}
+button{font:inherit;border:0;border-radius:14px;padding:14px;font-size:18px;cursor:pointer}
+.opt{display:block;width:100%;text-align:right;background:#1f2937;color:#fff;margin:7px 0;border:2px solid transparent}
+.opt.ok{background:#14532d;border-color:#22c55e}.opt.bad{background:#7f1d1d;border-color:#ef4444}
+#nav{display:flex;gap:10px;margin-top:12px}
+#next{flex:1;background:#22c55e;color:#04210f;font-weight:700}#next:disabled{background:#333;color:#777}
+#prev{background:#1f2937;color:#fff;width:90px}
+.exp{margin-top:10px;font-size:16px;color:#cbd5e1;line-height:1.7}
+textarea{width:100%;height:150px;background:#0b1220;color:#fff;border:1px solid #334;border-radius:10px;padding:10px;font:inherit;direction:rtl}
+</style></head><body><div id="app">
+<div id="bar"></div><div id="meta"></div><div id="card"></div>
+<div id="nav"><button id="prev">رجوع</button><button id="next">التالي</button></div></div>
+<script>
+// إعداد: وقت القطعة بالدقايق (للتجربة بس، الكروت دي نص مش فيديو)
+const PIECE_MINUTES = 5;
+const L = [
+{t:"١. أنت بتكسب ولا بتخسر؟ (نقطة التعادل)",cards:[
+ ["قبل ما تصرف جنيه إعلانات","لازم تعرف رقم واحد: أقصى مبلغ تدفعه عشان تجيب أوردر وماتخسرش. اسمه CPA التعادل."],
+ ["مثال بنستخدمه في الكورس كله","منتج سعره ٦٠٠ جنيه\nتكلفته عليك ٢٥٠\nالشحن ٦٠ على كل أوردر\nمعدل المرتجع ٢٠٪ (من كل ١٠ أوردرات، ٢ بيرجعوا)"],
+ ["الأرباح الحقيقية مش ٦٠٠ ناقص ٢٥٠","من كل ١٠٠ أوردر مؤكد:\n• بيتسلم ٨٠ × ٦٠٠ = ٤٨٬٠٠٠ إيراد\n• تكلفة المنتج المتسلم: ٨٠ × ٢٥٠ = ٢٠٬٠٠٠ (المرتجع بيرجع المخزن)\n• الشحن على الـ١٠٠: ٦٬٠٠٠\nالباقي = ٢٢٬٠٠٠ قبل الإعلانات."],
+ ["أقصى CPA","٢٢٬٠٠٠ ÷ ١٠٠ أوردر = ٢٢٠ جنيه.\nيعني لو الأوردر المؤكد جابك بأكتر من ٢٢٠، إنت بتخسر."],
+ ["الخلاصة","<div class='big'>CPA التعادل = ٢٢٠ ج</div>اللي فوقه خسارة، واللي تحته ربح. ولو عايز هامش، اطرح منه الربح اللي عايزه في الأوردر."]],
+ q:[["لو المرتجع زاد من ٢٠٪ لـ٣٠٪ وباقي الأرقام زي ما هي، CPA التعادل هيبقى:",["أكبر","أقل","نفس الرقم"],1,"المرتجع الأكتر بيقلل الإيراد وبتدفع شحن على اللي بيرجع، فالرقم بيقل."],
+    ["أوردر مؤكد جابك بـ٢٥٠ ج ومنتجنا CPA تعادله ٢٢٠، ده:",["ربح","خسارة","تعادل"],1,"٢٥٠ أكبر من ٢٢٠ يعني بتخسر ٣٠ جنيه في كل أوردر."]]},
+{t:"٢. الأرقام اللي بتتفرج عليها",cards:[
+ ["٤ أرقام بس تكفيك في البداية","CPM، CTR، CPA، ROAS."],
+ ["CPM","تكلفة ألف ظهور للإعلان. بيقولك الإعلان غالي ولا رخيص على الجمهور ده."],
+ ["CTR","نسبة اللي دوسوا على الإعلان من اللي شافوه. بيقيس الكرييتف: هل الهوك شد الناس؟\nأقل من ١٪ غالبا الكرييتف ضعيف."],
+ ["CPA و ROAS","CPA = المصروف ÷ عدد الأوردرات.\nROAS = الإيراد ÷ المصروف.\nفي مثالنا ROAS التعادل = ٦٠٠ ÷ ٢٢٠ ≈ ٢٫٧"],
+ ["إزاي تقرأهم مع بعض","CTR وحش: المشكلة في الكرييتف.\nCTR كويس بس مفيش أوردرات: المشكلة في الصفحة أو العرض أو السعر.\nكله كويس بس CPA عالي: المنتج مش مربح بالهامش ده."]],
+ q:[["ROAS التعادل في مثالنا حوالي:",["٠٫٥","٢٫٧","٦٠٠"],1,"سعر المنتج ٦٠٠ ÷ CPA التعادل ٢٢٠ = ٢٫٧ تقريبا."],
+    ["CTR ضعيف جدا والصفحة ممتازة. تغير إيه الأول؟",["الإعلان (الهوك والفيديو)","سعر المنتج","اسم البراند"],0,"CTR بيقيس جذب الإعلان نفسه."]]},
+{t:"٣. امتى تقفل الحملة وامتى تكبرها؟",cards:[
+ ["أكبر غلطة: القرار بدري","لو قفلت إعلان بعد ٣٠ جنيه صرف من غير أوردر، ده مش قرار، ده تخمين."],
+ ["قاعدة بسيطة للقفل","ماتقفلش قبل ما الإعلان يصرف تقريبا ١–٢ × CPA التعادل. في مثالنا ٢٢٠–٤٤٠ ج.\nلو صرف ٤٤٠ ولسه مفيش أوردر ولا مؤشرات كويسة: اقفله."],
+ ["قاعدة التكبير","الإعلان اللي CPA بتاعه تحت التعادل بفرق كافٍ، كبّر الميزانية ٢٠–٣٠٪ كل يوم أو يومين مش أكتر، عشان الخوارزمية ماتتلخبطش."],
+ ["اكتب قرارك","قبل أي تغيير اكتب: إيه الرقم اللي خلاني أقرر. بعد أسبوع هتعرف قراراتك صح ولا لا."],
+ ["الخلاصة","<div class='big'>ماتقرّرش على أرقام قليلة</div>اصرف كفاية، بعدين قرر بقاعدة مكتوبة."]],
+ q:[["إعلان صرف ١٠٠ جنيه من غير أوردر والـCPA التعادل ٢٢٠. تعمل إيه؟",["تقفله فورا","تسيبه يكمل لحد ما يصرف ١–٢ × CPA","تضاعف ميزانيته"],1,"لسه بدري، الداتا قليلة."],
+    ["أقصى زيادة موصى بيها في الميزانية في المرة:",["٢٠–٣٠٪","٣ أضعاف","١٠٠٪"],0,"الزيادة الكبيرة بتلخبط التعلم."]]},
+{t:"٤. اختبار الكرييتف",cards:[
+ ["الكرييتف هو أكبر رافعة","الجمهور والميزانية بيفرقوا، بس الكرييتف هو اللي غالبا بيفرق بين خسارة وربح."],
+ ["غيّر حاجة واحدة في المرة","هوك مختلف، نفس الباقي.\nأو زاوية مختلفة (سعر، ضمان، مشكلة)، نفس الباقي.\nلو غيرت ٣ حاجات مش هتعرف إيه اللي نفع."],
+ ["الهوك","أول ٣ ثواني. ابدأ بالمشكلة أو بنتيجة مدهشة، مش بشعار البراند."],
+ ["خطة الأسبوع الأول","٣ زوايا × ٢ كرييتف لكل زاوية = ٦ إعلانات.\nكل واحد يصرف نفس الشيء تقريبا.\nالأسبوع اللي بعده: كمّل الفايزرز بس وجرب هوكات جديدة عليهم."],
+ ["الخلاصة","<div class='big'>جرب بنظام، قارن بأرقام</div>"]],
+ q:[["إزاي تعرف إيه اللي نفع في اختبار الكرييتف؟",["تغيّر حاجة واحدة في المرة","تغيّر كل حاجة مع بعض","تعتمد على إحساسك"],0,"عشان تعرف السبب."],
+    ["الهوك هو:",["آخر ٣ ثواني","أول ٣ ثواني","اللوجو"],1,"أول ٣ ثواني بيحددوا الناس هتكمل ولا لأ."]]}
+];
+// Flatten into steps
+const steps=[];
+L.forEach((l,i)=>{l.cards.forEach((c,j)=>steps.push({k:'c',i,j,n:l.cards.length,t:l.t,c}));l.q.forEach((q,j)=>steps.push({k:'q',i,j,t:l.t,q}));steps.push({k:'p',i,t:l.t})});
+steps.push({k:'end'});
+let s=0,score=0,tot=0,answered={},startT=Date.now();
+const st=JSON.parse(localStorage.getItem('mlx')||'{}');
+function save(){st.s=Math.max(st.s||0,s);st.score=score;st.tot=tot;localStorage.setItem('mlx',JSON.stringify(st))}
+function render(){
+ const x=steps[s],card=document.getElementById('card');
+ document.getElementById('bar').innerHTML=L.map((_,i)=>`<i class="${i<(x.i??L.length)?'done':i==x.i?'cur':''}"></i>`).join('');
+ document.getElementById('meta').innerHTML=x.i!=null?`<span>قطعة ${x.i+1} من ${L.length}</span><span>~${PIECE_MINUTES} دقايق</span>`:'<span>خلصت</span><span></span>';
+ const next=document.getElementById('next');next.disabled=false;next.textContent='التالي';
+ if(x.k=='c'){card.innerHTML=`<h2>${x.c[0]}</h2><p>${x.c[1]}</p>`}
+ if(x.k=='q'){const key=x.i+'-'+x.j;const [q,o,a,e]=x.q;
+  card.innerHTML=`<h2>سؤال سريع</h2><p>${q}</p>`+o.map((t,k)=>`<button class="opt" data-k="${k}">${t}</button>`).join('')+'<div class="exp" id="exp"></div>';
+  next.disabled=!(key in answered);
+  const show=()=>{[...card.querySelectorAll('.opt')].forEach(b=>{b.disabled=true;if(+b.dataset.k==a)b.classList.add('ok');else if(+b.dataset.k==answered[key])b.classList.add('bad')});document.getElementById('exp').textContent=e};
+  if(key in answered)show();
+  card.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{answered[key]=+b.dataset.k;tot++;if(+b.dataset.k==a)score++;save();show();next.disabled=false})}
+ if(x.k=='p'){card.innerHTML=`<h2>خلصت القطعة ${x.i+1} ✅</h2><p>${x.t}</p>`+(x.i<L.length-1?`<p>جاهز للي بعدها؟</p>`:'');next.textContent=x.i<L.length-1?'القطعة الجاية':'النتيجة'}
+ if(x.k=='end'){const m=Math.round((Date.now()-startT)/60000);const txt=`أنهيت ${L.length} قطع. الأسئلة: ${score}/${tot}. الوقت: ~${m} دقيقة.`;
+  card.innerHTML=`<h2>خلصت الكورس 🎉</h2><p>${txt}</p><p>ابعت الرد على الأسئلة دي:</p><p>١) لو الكورس كان فيديو واحد طويل كنت هتكمله؟<br>٢) كام قطعة كملتها قبل ما تزهق؟<br>٣) هتستخدم التطبيق ده لو كورس بتاعك؟</p><textarea id="fb" placeholder="اكتب رأيك هنا"></textarea><button id="cp" class="opt" style="text-align:center">انسخ النتيجة والرأي</button>`;
+  document.getElementById('cp').onclick=()=>{navigator.clipboard.writeText(txt+'\n'+document.getElementById('fb').value);document.getElementById('cp').textContent='اتنسخ، ابعته على واتساب'};next.style.display='none'}
+ document.getElementById('prev').style.visibility=s?'visible':'hidden';
+ card.scrollTop=0;save();
+}
+document.getElementById('next').onclick=()=>{if(s<steps.length-1){s++;render()}};
+document.getElementById('prev').onclick=()=>{if(s>0){s--;render()}};
+render();
+</script></body></html>
